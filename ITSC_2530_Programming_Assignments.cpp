@@ -14,10 +14,13 @@ const string GREEN = "\033[32m";
 const string BLUE_CON = "\033[44m\033[33m";
 const double d_cost_per_full_pie = 4.00;
 
+//Structure for Ingredients
+struct Ingredient { string name; double amountOwned; double amountRequired; double amountNeeded; double costperunit; };
+
 // Function Prototypes
 void DisplayBanner(bool bColor);
 void DisplayMenu(bool bColor);
-void SaveFile(string sFileName, int i_pieces, string s_name, double d_budget, string sOrderType, double ingredient_remainder[], double ingredient_costs[], double d_total_cost);
+void SaveFile(string sFileName, int i_pieces, string s_name, double d_budget, string sOrderType, double ingredient_remainder[], Ingredient ingredients[], double d_total_cost);
 bool validateUserInput(string& value);
 bool validateUserInput(int& value);
 bool validateUserInput(double& value, int iPieces);
@@ -31,6 +34,8 @@ enum OrderType {
     catering_order
 };
 
+
+
 //Declaration of calculateIndividualPrices function
 double calculateIndividualPrices(double remainder, double cost)
 {
@@ -40,8 +45,13 @@ double calculateIndividualPrices(double remainder, double cost)
 int main()
 {
     //Arrays for ingredients
-    double UserIngredients[5];
-	string Ingredients[5] = { "Apples", "Eggs", "Sugar (cups)", "Flour (cups)", "Baking Powder (tsp)" };
+    Ingredient ingredients[5] = {
+      { "Apples", 0, 0, 0, 0.75 },
+      { "Eggs", 0, 0, 0, 0.30 },
+      { "Sugar (cups)", 0, 0, 0, 0.50 },
+      { "Flour (cups)", 0, 0, 0, 0.35 },
+      { "Baking Powder (tsp)", 0, 0, 0, 0.30 }
+    };
 
     //Type of the Order (Enum)
     OrderType order_type = house_pie; // Default order type is set to house_pie
@@ -140,9 +150,9 @@ int main()
     //Determine amount of ingredients the user already has
 	for (int i = 0; i < 5; i++)
 	{
-		cout << "How many " << Ingredients[i] << " do you already have? ";
-		cin >> UserIngredients[i];
-		if (cin.fail() || UserIngredients[i] < 0)
+		cout << "How many " << ingredients[i].name << " do you already have? ";
+		cin >> ingredients[i].amountOwned;
+		if (cin.fail() || ingredients[i].amountOwned < 0)
 		{
 			cout << "\nInvalid input. Please, try again! \n" << endl;
 			cin.clear();
@@ -165,14 +175,14 @@ int main()
 
 	for (int i = 0; i < 5; i++)
 	{
-		ingredient_remainder[i] = required_ingredients[i] - UserIngredients[i];
+		ingredient_remainder[i] = required_ingredients[i] - ingredients[i].amountOwned;
 		if (ingredient_remainder[i] <= 0)
 		{
 			ingredient_remainder[i] = 0; // No need to buy more if the user has enough
 		}
 		else
 		{
-			cout << "You need to buy " << ingredient_remainder[i] << " more " << Ingredients[i] << "." << endl;
+			cout << "You need to buy " << ingredient_remainder[i] << " more " << ingredients[i].name << "." << endl;
 		}
 	}
 
@@ -255,11 +265,11 @@ int main()
     cout << CYAN << left << setw(50) << "Baker Name:" << RESET << GREEN << c_name << RESET << endl;
     cout << CYAN << left << setw(50) << "Pieces Requested:" << RESET << GREEN << i_pieces << RESET << endl;
     cout << CYAN << "------------------------------------------------------------------" << RESET << endl;
-    cout << CYAN << left << setw(50) << "Apples:" << RESET << GREEN << calculateIndividualPrices(ingredient_remainder[0], ingredient_costs[0]) << RESET << endl;
-    cout << CYAN << left << setw(50) << "Eggs:" << RESET << GREEN << calculateIndividualPrices(ingredient_remainder[1], ingredient_costs[1]) << RESET << endl;
-    cout << CYAN << left << setw(50) << "Sugar (cups):" << RESET << GREEN << calculateIndividualPrices(ingredient_remainder[2], ingredient_costs[2]) << RESET << endl;
-    cout << CYAN << left << setw(50) << "Flour (cups):" << RESET << GREEN << calculateIndividualPrices(ingredient_remainder[3], ingredient_costs[3]) << RESET << endl;
-    cout << CYAN << left << setw(50) << "Baking Powder (tsp):" << RESET << GREEN << calculateIndividualPrices(ingredient_remainder[4], ingredient_costs[4]) << RESET << endl;
+    cout << CYAN << left << setw(50) << "Apples:" << RESET << GREEN << calculateIndividualPrices(ingredient_remainder[0], ingredients[0].costperunit) << RESET << endl;
+    cout << CYAN << left << setw(50) << "Eggs:" << RESET << GREEN << calculateIndividualPrices(ingredient_remainder[1], ingredients[1].costperunit) << RESET << endl;
+    cout << CYAN << left << setw(50) << "Sugar (cups):" << RESET << GREEN << calculateIndividualPrices(ingredient_remainder[2], ingredients[2].costperunit) << RESET << endl;
+    cout << CYAN << left << setw(50) << "Flour (cups):" << RESET << GREEN << calculateIndividualPrices(ingredient_remainder[3], ingredients[3].costperunit) << RESET << endl;
+    cout << CYAN << left << setw(50) << "Baking Powder (tsp):" << RESET << GREEN << calculateIndividualPrices(ingredient_remainder[4], ingredients[4].costperunit) << RESET << endl;
     cout << CYAN << "------------------------------------------------------------------" << RESET << endl;
     cout << CYAN << left << setw(58) << "Total Estimated Cost:" << RESET << GREEN << "$" << d_total_cost << RESET << endl;
     cout << CYAN << left << setw(58) << "Your Budget:" << RESET << GREEN<< "$" << d_budget<< RESET<< endl;
@@ -307,7 +317,7 @@ int main()
     cout << "==================================================================" << RESET << endl;
 
     //Saving File
-    SaveFile("report.txt", i_pieces, c_name, d_budget, sOrderType, ingredient_remainder, ingredient_costs, d_total_cost);
+    SaveFile("report.txt", i_pieces, c_name, d_budget, sOrderType, ingredient_remainder, ingredients, d_total_cost);
 
     return 0;
 }
@@ -395,7 +405,7 @@ void DisplayMenu(bool bColor)
 
 
 // SAVE FILE FUNCTION
-void SaveFile(string sFileName, int i_pieces, string s_name, double d_budget, string sOrderType, double ingredient_remainder[], double ingredient_costs[], double d_total_cost)
+void SaveFile(string sFileName, int i_pieces, string s_name, double d_budget, string sOrderType, double ingredient_remainder[], Ingredient ingredients[], double d_total_cost)
 {
     
     double d_cost_difference = d_budget - d_total_cost;
@@ -418,11 +428,11 @@ void SaveFile(string sFileName, int i_pieces, string s_name, double d_budget, st
     outfile << left << setw(50) << "Baker Name:" << s_name << endl;
     outfile << left << setw(50) << "Pieces Requested:" << i_pieces << endl;
     outfile << "------------------------------------------------------------------" << endl;
-    outfile << left << setw(50) << "Apples:" << calculateIndividualPrices(ingredient_remainder[0], ingredient_costs[0]) << endl;
-    outfile << left << setw(50) << "Eggs:" << calculateIndividualPrices(ingredient_remainder[1], ingredient_costs[1]) << endl;
-    outfile << left << setw(50) << "Sugar (cups):" << calculateIndividualPrices(ingredient_remainder[2], ingredient_costs[2]) << endl;
-    outfile << left << setw(50) << "Flour (cups):" << calculateIndividualPrices(ingredient_remainder[3], ingredient_costs[3]) << endl;
-    outfile << left << setw(50) << "Baking Powder (tsp):" << calculateIndividualPrices(ingredient_remainder[4], ingredient_costs[4]) << endl;
+    outfile << left << setw(50) << "Apples:" << calculateIndividualPrices(ingredient_remainder[0], ingredients[0].costperunit) << endl;
+    outfile << left << setw(50) << "Eggs:" << calculateIndividualPrices(ingredient_remainder[1], ingredients[1].costperunit) << endl;
+    outfile << left << setw(50) << "Sugar (cups):" << calculateIndividualPrices(ingredient_remainder[2], ingredients[2].costperunit) << endl;
+    outfile << left << setw(50) << "Flour (cups):" << calculateIndividualPrices(ingredient_remainder[3], ingredients[3].costperunit) << endl;
+    outfile << left << setw(50) << "Baking Powder (tsp):" << calculateIndividualPrices(ingredient_remainder[4], ingredients[4].costperunit) << endl;
     outfile << "------------------------------------------------------------------" << endl;
     outfile << left << setw(58) << "Total Estimated Cost:" << "$" << d_total_cost << endl;
     outfile << left << setw(58) << "Your Budget:" << "$" << d_budget << endl;
