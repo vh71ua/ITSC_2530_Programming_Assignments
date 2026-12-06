@@ -31,6 +31,61 @@ enum OrderType {
     catering_order
 };
 
+//Structure for Ingredients
+struct Ingredient
+{
+    string name = "";
+    double amountOwned = 0.0;
+    double amountRequired = 0.0;
+    double amountNeeded = 0.0;
+    double costperunit = 0.0;
+};
+//Class for shopping items
+class ShoppingItem
+{
+private:
+    Ingredient ingredients[5]; // Private array of Ingredient structs
+    int itemCount;
+public:
+    ShoppingItem()
+    {
+        itemCount = 5;
+    }
+
+    void setItem(int index, string name, double quantity, double price)
+    {
+        ingredients[index].name = name;
+        ingredients[index].amountNeeded = quantity;
+        ingredients[index].costperunit = price;
+        ingredients[index].amountOwned = 0; // Initialize to 0
+        ingredients[index].amountRequired = 0; // Initialize to 0
+    }
+    void displayItems()
+    {
+        for (int i = 0; i < itemCount; i++)
+        {
+            cout << left << setw(25) << ingredients[i].name
+                << setw(15) << ingredients[i].amountNeeded
+                << "$" << fixed << setprecision(2)
+                << ingredients[i].amountNeeded * ingredients[i].costperunit
+                << endl;
+        }
+    }
+    double calculateTotalCost()
+    {
+        double total = 0.0;
+
+        for (int i = 0; i < itemCount; i++)
+        {
+            total += ingredients[i].amountNeeded * ingredients[i].costperunit;
+        }
+
+        return total;
+    }
+};
+
+
+
 //Declaration of calculateIndividualPrices function
 double calculateIndividualPrices(double remainder, double cost)
 {
@@ -40,8 +95,13 @@ double calculateIndividualPrices(double remainder, double cost)
 int main()
 {
     //Arrays for ingredients
-    double UserIngredients[5];
-	string Ingredients[5] = { "Apples", "Eggs", "Sugar (cups)", "Flour (cups)", "Baking Powder (tsp)" };
+    Ingredient ingredients[5] = {
+    { "Apples", 0, 0, 0, 0.75 },
+    { "Eggs", 0, 0, 0, 0.30 },
+    { "Sugar (cups)", 0, 0, 0, 0.50 },
+    { "Flour (cups)", 0, 0, 0, 0.35 },
+    { "Baking Powder (tsp)", 0, 0, 0, 0.30 }
+    };
 
     //Type of the Order (Enum)
     OrderType order_type = house_pie; // Default order type is set to house_pie
@@ -138,18 +198,20 @@ int main()
     } while (bStartOver);  // We will retry the questioneer if user decided to start over the settings.
 
     //Determine amount of ingredients the user already has
-	for (int i = 0; i < 5; i++)
-	{
-		cout << "How many " << Ingredients[i] << " do you already have? ";
-		cin >> UserIngredients[i];
-		if (cin.fail() || UserIngredients[i] < 0)
-		{
-			cout << "\nInvalid input. Please, try again! \n" << endl;
-			cin.clear();
-			cin.ignore(200, '\n');
-			i--; // Decrement to repeat the same ingredient
-		}
-	}
+    //Determine amount of ingredients the user already has
+    for (int i = 0; i < 5; i++)
+    {
+        cout << "How many " << ingredients[i].name << " do you already have? ";
+        cin >> ingredients[i].amountOwned;
+        if (cin.fail() || ingredients[i].amountOwned < 0)
+        {
+            cout << "\nInvalid input. Please, try again! \n" << endl;
+            cin.clear();
+            cin.ignore(200, '\n');
+            i--; // Decrement to repeat the same ingredient
+        }
+    }
+
 
 
     // Calculate how many full 4-piece pies can be made with the entered budget
@@ -165,26 +227,33 @@ int main()
 
 	for (int i = 0; i < 5; i++)
 	{
-		ingredient_remainder[i] = required_ingredients[i] - UserIngredients[i];
+		ingredient_remainder[i] = required_ingredients[i] - ingredients[i].amountOwned;
 		if (ingredient_remainder[i] <= 0)
 		{
 			ingredient_remainder[i] = 0; // No need to buy more if the user has enough
 		}
 		else
 		{
-			cout << "You need to buy " << ingredient_remainder[i] << " more " << Ingredients[i] << "." << endl;
+			cout << "You need to buy " << ingredient_remainder[i] << " more " << ingredients[i].name << "." << endl;
 		}
 	}
+    ShoppingItem shoppingList;
+
+    for (int i = 0; i < 5; i++)
+    {
+        shoppingList.setItem (
+            i,
+            ingredients[i].name,
+            ingredient_remainder[i],
+            ingredients[i].costperunit
+        );
+    }
 
 	double ingredient_costs[5] = { 0.75, 0.30, 0.50, 0.35, 0.30 }; // Costs for Apples, Eggs, Sugar, Flour, Baking Powder
 
 	double d_total_cost = 0.0;
     
-	for (int i = 0; i < 5; i++)
-    {
-        d_total_cost += ingredient_remainder[i] * ingredient_costs[i];
-    }
-
+	d_total_cost = shoppingList.calculateTotalCost();
     //commenting out for now, may need later
     //double d_apples = (3.0 / 4.0) * i_pieces;
     //double d_eggs = (2.0 / 4.0) * i_pieces;
@@ -233,7 +302,9 @@ int main()
         sOrderType = "\nInvalid order type selected.";
         break;
     }
+    cout << CYAN << BOLD << "\n========== SHOPPING LIST ==========" << endl;
 
+    shoppingList.displayItems();
 
     // Console Output: Summary Table
     //=============================================================================
@@ -242,7 +313,7 @@ int main()
 
 
 
-    cout << "" << endl;
+    cout << RESET << "" << endl;
     cout << CYAN << "==================================================================" << RESET << endl;
     cout << BOLD << YELLOW << "                     APPLE PIE PLANNING REPORT                    " << RESET << endl;
     cout << CYAN << "==================================================================" << RESET << endl;
